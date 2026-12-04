@@ -1,0 +1,8 @@
+.vercel
+.env*
+.test
+.claude
+.git
+README.md
+docs
+LICENSE

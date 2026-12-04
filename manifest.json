@@ -1,0 +1,12 @@
+{
+  "name": "Dot Loom",
+  "short_name": "Dot Loom",
+  "description": "Make halftone dot art from noise fields, text, images and video.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f1013",
+  "theme_color": "#0f1013",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dot Loom</title>
+<meta name="description" content="Make halftone dot art from noise fields, text, images and video. Six dot shapes, square or hex grids, ten palettes, CMY ink separations. Export PNG, SVG and WebM. Runs in your browser.">
+<meta name="theme-color" content="#0f1013">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dot Loom">
+<meta property="og:description" content="Make halftone dot art from noise fields, text, images and video. Export PNG up to 4800 px, SVG with one path per color, and WebM or MP4 clips.">
+<meta property="og:image" content="https://raw.githubusercontent.com/AyeJK/dot-loom/main/docs/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Anton&family=DM+Serif+Display&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: a press-room workbench. Control ledger on the left, the screened plate on the right. */
+:root{
+  --bg:#0f1013;
+  --panel:#15171b;
+  --raise:#1d2025;
+  --line:#2b2f37;
+  --line-soft:#21242b;
+  --text:#e8e9e4;
+  --muted:#9ca2ac;
+  --faint:#6c727c;
+  --cyan:#2fb0e8;
+  --cyan-hi:#6fcdf4;
+  --on-cyan:#03131c;
+  --mag:#e6007e;
+  --yel:#ffe600;
+  --warn:#f07a6a;
+  --f-display:"Rubik Mono One","Arial Black",system-ui,sans-serif;
+  --f-ui:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 var(--f-ui)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan-hi);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);height:100%}
+.panel{overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:20px 18px 48px;display:flex;flex-direction:column}
+.brand{display:flex;flex-direction:column;gap:6px;padding-bottom:14px}
+.brand .mk{display:flex;align-items:center;gap:12px}
+.brand h1{margin:0;font:400 26px/1 var(--f-display);letter-spacing:.02em;color:var(--text)}
+.reg{position:relative;width:30px;height:22px;flex:none;isolation:isolate}
+.reg i{position:absolute;width:15px;height:15px;border-radius:50%;mix-blend-mode:screen}
+.reg i:nth-child(1){left:0;top:0;background:var(--cyan)}
+.reg i:nth-child(2){left:8px;top:6px;background:var(--mag)}
+.reg i:nth-child(3){left:15px;top:0;background:var(--yel)}
+.brand p{margin:0;color:var(--muted)}
+
+details.sec{border-top:1px solid var(--line-soft);padding-block:12px}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"+";font-family:var(--f-mono);font-size:13px;color:var(--faint)}
+details.sec[open]>summary::after{content:"\2013"}
+details.sec>summary:hover{color:var(--text)}
+.body{display:flex;flex-direction:column;gap:12px;padding-top:12px}
+.flat{padding-top:0}
+.hint{margin:0;color:var(--faint);font-size:12px}
+.sub{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:2px 0 -4px}
+
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.row label{min-width:0}
+.row output{font:11px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.row input[type=range]{grid-column:1/-1;width:100%;margin:2px 0 0}
+
+input[type=range]{-webkit-appearance:none;appearance:none;height:18px;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--cyan) var(--p),var(--line) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:var(--cyan-hi);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--cyan)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--cyan)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--cyan-hi);border:2px solid var(--panel)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--cyan-hi)}
+input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--cyan-hi)}
+
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line) padding-box;border:3px solid transparent;border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background-color:var(--faint)}
+@supports (-moz-appearance:none){*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}}
+
+.toggle{display:flex;align-items:center;gap:8px;cursor:pointer;width:fit-content}
+.toggle input{accent-color:var(--cyan);width:15px;height:15px;margin:0}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--raise);border:1px solid var(--line);border-radius:999px;padding:4px 11px 4px 8px;font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--faint)}
+.chip svg{width:12px;height:12px;flex:none}
+.chip[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan);color:var(--on-cyan);font-weight:600}
+
+.btn{background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer;font-size:12.5px;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--faint)}
+.btn.primary{background:var(--cyan);border-color:var(--cyan);color:var(--on-cyan);font-weight:600}
+.btn.primary:hover{background:var(--cyan-hi)}
+.btn:disabled{opacity:.5;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.line{display:flex;gap:6px;align-items:center}
+.line>select,.line>input[type=text],.line>input[type=number]{flex:1;min-width:0}
+input[type=text],input[type=number],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+textarea{width:100%;resize:vertical;font:11px/1.4 var(--f-mono)}
+input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:2px;cursor:pointer}
+.colorrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.textbox{font:15px/1.35 var(--f-ui);min-height:56px}
+.lbl{flex:none;color:var(--muted);font-size:12px;min-width:34px}
+
+.seg{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:transparent;border:0;border-right:1px solid var(--line);padding:7px 4px;font-size:12px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:var(--cyan);color:var(--on-cyan);font-weight:600}
+
+.scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.scene{display:flex;flex-direction:column;gap:3px;min-width:0;text-align:left;background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:5px 5px 8px;cursor:pointer}
+.scene:hover{border-color:var(--faint)}
+.scene[aria-pressed=true]{border-color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan)}
+.scene canvas{display:block;width:100%;aspect-ratio:168/96;border-radius:3px;margin-bottom:3px}
+.scene .nm{font-size:12.5px;font-weight:600;padding-inline:3px}
+.scene .ds{font-size:11px;color:var(--muted);line-height:1.3;padding-inline:3px}
+
+.pals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pal{display:flex;flex-direction:column;gap:4px;background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:6px;cursor:pointer;font-size:11px;text-align:left;min-width:0}
+.pal:hover{border-color:var(--faint)}
+.pal[aria-pressed=true]{border-color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan)}
+.pal .sw{display:flex;gap:2px;height:12px}
+.pal .sw i{flex:1;border-radius:50%;max-width:12px}
+.swedit{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.swi{position:relative}
+.swi button{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;border:1px solid var(--line);background:var(--raise);font-size:10px;line-height:1;padding:0;cursor:pointer;color:var(--muted)}
+.swi button:hover{color:var(--text);border-color:var(--faint)}
+
+.dropzone{display:grid;place-items:center;min-height:116px;padding:16px;border:1.5px dashed var(--line);border-radius:8px;background:var(--bg);cursor:pointer;text-align:center;transition:border-color .15s,background-color .15s}
+.dropzone:hover,.dropzone.over{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 7%,var(--bg))}
+.dz-empty{display:flex;flex-direction:column;gap:4px}
+.dz-empty strong{font-size:13.5px;font-weight:600;color:var(--cyan-hi)}
+.dz-empty span{font-size:11.5px;color:var(--muted)}
+.dz-file{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-width:0}
+.dz-thumb{flex:none;width:64px;height:64px;border-radius:5px;overflow:hidden;background:var(--raise)}
+.dz-thumb img,.dz-thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.dz-meta{display:flex;flex-direction:column;gap:3px;min-width:0}
+.dz-meta strong{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-meta span{font-size:11.5px;color:var(--muted)}
+
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:10px 16px;border-bottom:1px solid var(--line);font:11px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.bar .src{color:var(--text);font-family:var(--f-ui);font-size:12.5px;font-weight:500;max-width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .spacer{flex:1}
+.bar .btn{font-family:var(--f-ui);padding:5px 10px}
+.stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden;background:var(--bg);background-image:radial-gradient(circle at 9px 9px,var(--line-soft) 1.4px,transparent 1.9px);background-size:18px 18px}
+.stage canvas{display:block;box-shadow:0 20px 50px -20px rgba(0,0,0,.8),0 0 0 1px var(--line-soft)}
+.drop{position:absolute;inset:12px;border:2px dashed var(--cyan);border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);font-size:15px;color:var(--cyan-hi);pointer-events:none}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:12.5px;z-index:20;max-width:calc(100% - 32px)}
+
+@media (max-width:860px){
+  html,body{height:auto}
+  .app{display:flex;flex-direction:column;height:auto}
+  .main{order:-1;height:62vh;min-height:320px}
+  .panel{border-right:0;overflow:visible;padding-inline:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="panel" id="panel">
+    <header class="brand">
+      <div class="mk"><span class="reg" aria-hidden="true"><i></i><i></i><i></i></span><h1>Dot Loom</h1></div>
+      <p>Generate halftone dot patterns from noise, type, images and video.</p>
+    </header>
+
+    <details class="sec" open>
+      <summary>Source</summary>
+      <div class="body">
+        <div class="seg" style="--n:3" id="srcTabs" role="tablist" aria-label="Source type">
+          <button role="tab" data-tab="pattern" id="tabPattern">Patterns</button>
+          <button role="tab" data-tab="text" id="tabText">Text</button>
+          <button role="tab" data-tab="upload" id="tabUpload">Upload</button>
+        </div>
+
+        <div id="pane-pattern" class="body flat" role="tabpanel">
+          <p class="hint">Each scene pairs a noise field with a screen and palette. Change anything after.</p>
+          <div class="scenes" id="scenes"></div>
+          <div class="sub">Field</div>
+          <div class="line"><span class="lbl">Type</span><select id="field" aria-label="Field type"></select></div>
+          <div id="patternSliders" class="body flat"></div>
+          <div class="line"><span class="lbl">Seed</span><input type="number" id="seed" min="0" max="99999" step="1" aria-label="Seed"><button class="btn" id="reroll">Reroll</button></div>
+        </div>
+
+        <div id="pane-text" class="body flat" role="tabpanel" hidden>
+          <textarea id="text" class="textbox" rows="2" maxlength="60" aria-label="Your text">DOT
+LOOM</textarea>
+          <div class="line"><span class="lbl">Font</span>
+            <select id="font" aria-label="Text font">
+              <option value="poster">Poster mono</option>
+              <option value="condensed">Condensed</option>
+              <option value="serif">Display serif</option>
+            </select>
+          </div>
+          <div id="textSliders" class="body flat"></div>
+          <p class="hint">Press Enter for a second line. Softness feathers the edges into graded dots. Texture breaks up the fill with noise.</p>
+        </div>
+
+        <div id="pane-upload" class="body flat" role="tabpanel" hidden>
+          <label class="dropzone" id="dropzone" tabindex="0">
+            <input type="file" id="fileIn" accept="image/*,video/*" hidden>
+            <span class="dz-empty" id="dzEmpty"><strong>Drop an image or video here</strong><span>or click to browse · PNG, JPG, WebP, MP4, WebM</span></span>
+            <span class="dz-file" id="dzFile" hidden><span class="dz-thumb" id="dzThumb"></span><span class="dz-meta"><strong id="dzName"></strong><span id="dzInfo"></span></span></span>
+          </label>
+          <p class="hint">Brightness sets dot size. Turn on Invert under Tone for dark subjects on light grounds. You can also paste an image or drop a file on the canvas.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Screen</summary>
+      <div class="body">
+        <div class="chips" id="shapes" role="group" aria-label="Dot shape"></div>
+        <div class="seg" style="--n:2" id="gridSeg" role="group" aria-label="Grid">
+          <button data-v="square">Square grid</button>
+          <button data-v="hex">Hex grid</button>
+        </div>
+        <div id="screenSliders" class="body flat"></div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Tone</summary>
+      <div class="body">
+        <div id="toneSliders" class="body flat"></div>
+        <label class="toggle"><input type="checkbox" id="invert"> Invert</label>
+        <div class="line"><span class="lbl">Fade</span>
+          <select id="fade" aria-label="Fade direction">
+            <option value="none">No fade</option>
+            <option value="bottom">Toward bottom</option>
+            <option value="top">Toward top</option>
+            <option value="edges">Toward edges</option>
+          </select>
+        </div>
+        <div id="fadeSlider" class="body flat"></div>
+        <div class="colorrow">
+          <label class="toggle"><input type="checkbox" id="ghost"> Ghost dots in empty cells</label>
+          <input type="color" id="ghostColor" aria-label="Ghost dot color">
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Color</summary>
+      <div class="body">
+        <div class="seg" style="--n:5" id="modeSeg" role="group" aria-label="Color mode">
+          <button data-v="scatter">Scatter</button>
+          <button data-v="field">Patches</button>
+          <button data-v="ramp">Ramp</button>
+          <button data-v="source">Image</button>
+          <button data-v="separate">Inks</button>
+        </div>
+        <p class="hint" id="modeHint"></p>
+        <div class="pals" id="pals"></div>
+        <div class="sub">Palette colors</div>
+        <div class="swedit" id="swedit"></div>
+        <div class="colorrow"><label for="bgColor">Background</label><input type="color" id="bgColor"></div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Motion</summary>
+      <div class="body" id="motionSliders"></div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Canvas and export</summary>
+      <div class="body">
+        <div class="line"><span class="lbl">Shape</span>
+          <select id="format" aria-label="Canvas shape">
+            <option value="fit">Fill the stage</option>
+            <option value="1.5">3:2 landscape</option>
+            <option value="1.7778">16:9 widescreen</option>
+            <option value="1">1:1 square</option>
+            <option value="0.8">4:5 portrait</option>
+            <option value="0.5625">9:16 story</option>
+            <option value="source">Match upload</option>
+          </select>
+        </div>
+        <div class="line">
+          <select id="pngSize" aria-label="PNG size"><option value="1600">PNG at 1600 px</option><option value="3200" selected>PNG at 3200 px</option><option value="4800">PNG at 4800 px</option></select>
+          <button class="btn primary" id="expPng">Save PNG</button>
+        </div>
+        <div class="line">
+          <span class="hint" style="flex:1">Vector file, one path per color</span>
+          <button class="btn" id="expSvg">Save SVG</button>
+        </div>
+        <div class="line">
+          <select id="clipSec" aria-label="Clip length"><option value="3">3 s clip</option><option value="5" selected>5 s clip</option><option value="10">10 s clip</option></select>
+          <button class="btn" id="expVid">Record video</button>
+        </div>
+        <p class="hint">PNG and SVG sizes are the long edge. Dot layout scales with the canvas, so every size matches the preview.</p>
+        <div class="sub">Config</div>
+        <div class="btns"><button class="btn" id="copyCfg">Copy config JSON</button></div>
+        <textarea id="cfgIn" rows="3" placeholder="Paste a config JSON here to load it"></textarea>
+        <div class="btns"><button class="btn" id="applyCfg">Load config</button></div>
+      </div>
+    </details>
+  </aside>
+
+  <main class="main">
+    <div class="bar">
+      <span class="src" id="srcName">Loading…</span>
+      <span id="gridInfo"></span>
+      <span class="spacer"></span>
+      <span id="fps"></span>
+      <button class="btn" id="pauseBtn">Pause</button>
+      <button class="btn" id="barReroll">Reroll</button>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="drop" id="drop" hidden>Drop to load</div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const TAU = Math.PI * 2;
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const smoothstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+/* ---------- Noise ---------- */
+let SEEDH = 0;
+function setSeed(s){ SEEDH = Math.imul((s | 0) + 1, 0x9E3779B1) ^ 0x5bd1e995; }
+function h3(x, y, z){
+  let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(z | 0, 0x2c1b3c6d) ^ SEEDH;
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function noise3(x, y, z){
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  const a = h3(xi, yi, zi), b = h3(xi + 1, yi, zi), c = h3(xi, yi + 1, zi), d = h3(xi + 1, yi + 1, zi);
+  const e = h3(xi, yi, zi + 1), f = h3(xi + 1, yi, zi + 1), g = h3(xi, yi + 1, zi + 1), k = h3(xi + 1, yi + 1, zi + 1);
+  const x1 = a + (b - a) * u, x2 = c + (d - c) * u, x3 = e + (f - e) * u, x4 = g + (k - g) * u;
+  const y1 = x1 + (x2 - x1) * v, y2 = x3 + (x4 - x3) * v;
+  return y1 + (y2 - y1) * w;
+}
+function fbm(x, y, z, o){
+  let s = 0, amp = .5, norm = 0;
+  for (let i = 0; i < o; i++){ s += amp * noise3(x, y, z); norm += amp; x = x * 2.03 + 17.1; y = y * 2.01 - 9.3; z = z * 1.7 + 3.1; amp *= .5; }
+  return clamp01((s / norm - .5) * 1.7 + .5);
+}
+
+/* ---------- Fields: (X,Y) are detail-scaled, aspect-true coords; nx,ny are 0..1 ---------- */
+const FIELDS = {
+  fill: { name:'Fill (full canvas)', full:true, f(X, Y, nx, ny, A, t){
+    return .66 + (fbm(X * 2.2, Y * 2.2, t * .25, 4) - .5) * .55;
+  }},
+  even: { name:'Even (full canvas)', full:true, f(){ return .78; } },
+  nebula: { name:'Nebula', f(X, Y, nx, ny, A, t, c){
+    const s = 1.3, tt = t * .12;
+    const qx = fbm(X * s, Y * s, tt, 3), qy = fbm(X * s + 5.2, Y * s + 1.3, tt + 3.1, 3);
+    const wx = X * s + 3.2 * qx, wy = Y * s + 3.2 * qy;
+    const cloud = smoothstep(.28, .9, fbm(wx + 1.7, wy + 9.2, tt * 1.4, 4));
+    const rn = fbm(wx * 1.8 + 4.1, wy * 1.8 - 2.6, tt * 1.8, 3);
+    const fil = Math.pow(1 - Math.abs(rn * 2 - 1), 4);
+    let v = cloud * .8 + fil * (.25 + .5 * cloud);
+    const col = Math.round((nx * A - .5 * A) / c), row = Math.round((ny - .5) / c);
+    const sh = h3(col, row, 777);
+    if (sh < .018) v = Math.max(v, .45 + .55 * (.5 + .5 * Math.sin(t * 4 + sh * 900)));
+    return clamp01(v);
+  }},
+  skyline: { name:'Skyline', f(X, Y, nx, ny, A, t, c, det){
+    const x = nx * A, ground = .9;
+    if (ny >= ground) return 0;
+    const wf = .085 / det, wb = .055 / det;
+    const pf = x / wf + 1000, bf = Math.floor(pf), fx = pf - bf;
+    const bb = Math.floor(x / wb + 1000.5);
+    const hf = h3(bf, 0, 601), hb = h3(bb, 1, 602);
+    const topF = h3(bf, 0, 603) < .18 ? 2 : ground - (.08 + .38 * hf * hf);
+    const topB = ground - (.16 + .42 * hb);
+    const col = Math.round((x - .5 * A) / c), row = Math.round((ny - .5) / c);
+    const flick = Math.floor(t * .4 + h3(col, row, 612) * 7);
+    if (topF < 1 && h3(bf, 0, 604) < .22 && Math.abs(fx - .5) < .07 && ny > topF - .11 && ny < topF) return 0;
+    if (ny >= topF){
+      const edge = fx < .12 || fx > .88;
+      const lit = !edge && ny > topF + c * .8 && h3(col, row, 611 + flick) < .1 + .35 * h3(bf, 0, 605);
+      return lit ? .78 : 0;
+    }
+    if (ny >= topB) return h3(col, row, 621 + flick) < .07 ? .5 : .2;
+    const n = fbm(X * 1.6 + t * .05, Y * 3, t * .1, 3);
+    let v = Math.exp(-(ground - ny) * 2.6) * (.7 + .6 * n);
+    const sh = h3(col, row, 631);
+    if (ny < .55 && sh < .014) v = Math.max(v, .35 + .4 * (.5 + .5 * Math.sin(t * 3 + sh * 900)));
+    return clamp01(v);
+  }},
+  cloudbank: { name:'Cloudbank', f(X, Y, nx, ny, A, t, c, det){
+    const x = nx * A;
+    const bands = [[.66, .05, 1, .55], [.44, .03, .72, .4], [.25, .018, .5, .28]];
+    for (let k = 0; k < 3; k++){
+      const [base, sp, br, ps] = bands[k];
+      const pw = ps * .45 / det, xs = x + t * sp + k * 7.3, p0 = Math.floor(xs / pw);
+      const edge = base + .06 * (fbm(xs * 1.2, k * 3.1, t * .05, 2) - .5);
+      let top = edge;
+      for (let p = p0 - 2; p <= p0 + 2; p++){
+        const pc = (p + .5 + (h3(p, k, 821) - .5) * .5) * pw, pr = pw * (.7 + .8 * h3(p, k, 822)), dx = xs - pc;
+        if (Math.abs(dx) < pr){ const tp = edge - Math.sqrt(pr * pr - dx * dx) * .85; if (tp < top) top = tp; }
+      }
+      if (ny >= top){
+        const depth = ny - top;
+        const tex = fbm(X * 4 + t * sp * 4, Y * 4, t * .1 + k, 3);
+        const lit = 1 - smoothstep(0, .22, depth) * .55;
+        const rim = 1 - smoothstep(0, c * 1.8, depth);
+        return clamp01(br * lit * (.8 + .35 * tex) * (.75 + .25 * (1 - rim)) + rim * .08);
+      }
+    }
+    return .1 + .25 * ny * ny;
+  }},
+  rainfall: { name:'Rainfall', f(X, Y, nx, ny, A, t, c, det){
+    const col = Math.round((nx * A - .5 * A) / c);
+    const drops = Math.max(1, Math.round(2 * det));
+    let v = 0;
+    for (let k = 0; k < drops; k++){
+      if (h3(col, k, 504) < .22) continue;
+      const sp = .35 + h3(col, k, 501) * .75, len = .12 + h3(col, k, 502) * .5;
+      const head = ((h3(col, k, 503) + t * sp * 1.6) % 1) * (1 + len * 1.5) - len * .25;
+      const d = head - ny;
+      if (d >= 0 && d <= len){
+        const q = 1 - d / len;
+        v = Math.max(v, .1 + .9 * Math.pow(q, 1.5) + (d < c * 1.2 ? .15 : 0));
+      }
+    }
+    return clamp01(v);
+  }},
+  drips: { name:'Drips', f(X, Y, nx, ny, A, t, c, det){
+    const x = nx * A, w = .06 / det;
+    const top = .1 + .1 * (fbm(x * 3, 1.3, t * .05, 3) - .5);
+    let d = ny - top;
+    const lane = Math.floor(x / w + 1000);
+    for (let L = lane - 1; L <= lane + 1; L++){
+      if (h3(L, 0, 811) < .3) continue;
+      const cxl = (L - 1000 + .25 + .5 * h3(L, 0, 812)) * w;
+      const hw = w * (.12 + .22 * h3(L, 0, 813));
+      const maxLen = .15 + .7 * Math.pow(h3(L, 0, 814), 1.3);
+      const p = (t * (.22 + .4 * h3(L, 0, 815)) + h3(L, 0, 816)) % 1, g = .7;
+      let len, dropY = -9;
+      if (p < g){ const u = p / g; len = maxLen * (.15 + .85 * (u * u * .55 + u * .45)); }
+      else { const u = (p - g) / (1 - g); len = maxLen * (1 - .85 * smoothstep(0, 1, u)); dropY = top + maxLen + 1.6 * u * u; }
+      const end = top + len, ax = Math.abs(x - cxl);
+      if (ny < end){
+        const k = clamp01((ny - top) / Math.max(.001, len));
+        d = Math.min(d, ax - (hw * (1 - .35 * k) + hw * .8 * (1 - smoothstep(0, .05, ny - top))));
+      }
+      d = Math.min(d, Math.hypot(ax, ny - end) - hw * (dropY > -9 ? .95 : 1.25));
+      if (dropY > -9) d = Math.min(d, Math.hypot(ax, (ny - dropY) * .75) - hw * 1.15);
+    }
+    return 1 - smoothstep(-c * 1.2, c * .6, d);
+  }},
+  bloom: { name:'Bloom', f(X, Y, nx, ny, A, t, c, det){
+    const dx = nx * A - .5 * A, dy = ny - .5;
+    const r = Math.hypot(dx, dy) * (1 + (fbm(X * 3, Y * 3, t * .2, 2) - .5) * .12), th = Math.atan2(dy, dx);
+    const n = Math.max(3, Math.min(14, Math.round(3 + det * 2 + h3(1, 2, 801) * 3)));
+    const rot = t * .08 + h3(3, 4, 802) * TAU, R = .4 * (1 + .04 * Math.sin(t * .9));
+    const petal = (rr, off) => {
+      const p = Math.pow(Math.abs(Math.cos(n * (th + rot + off) / 2)), .55);
+      const d = r / (rr * (.3 + .7 * p));
+      return (1 - smoothstep(.62, 1.02, d)) * (.5 + .5 * smoothstep(.15, .85, d));
+    };
+    const outer = petal(R, 0) * .8, inner = petal(R * .62, Math.PI / n);
+    const core = (1 - smoothstep(R * .1, R * .17, r)) * (.5 + .4 * fbm(X * 9, Y * 9, t * .3, 2));
+    return clamp01(Math.max(outer, inner, core));
+  }},
+  swell: { name:'Swell', f(X, Y, nx, ny, A, t, c, det){
+    const hz = .26, x = nx * A - .5 * A;
+    if (ny < hz) return clamp01(.12 + .55 * Math.exp(-(hz - ny) * 7));
+    const yp = (ny - hz) / (1 - hz), z = 1 / (yp + .08);
+    const warp = fbm(x * z * .35, z * .25, t * .12, 3);
+    const ph = z * 2.2 * det + t * .9 + warp * 2.2;
+    const crest = Math.pow(.5 + .5 * Math.sin(ph * TAU), 3);
+    const v = .18 + .72 * crest + .12 * (fbm(x * z * 1.5, ph * .5, t * .3, 2) - .5);
+    return clamp01(.5 + (v - .5) * smoothstep(0, .3, yp));
+  }},
+  horizon: { name:'Horizon', f(X, Y, nx, ny, A, t, c, det){
+    const hz = .64, x = nx * A, cx = .5 * A, R = .27, cy = hz - .04 + .05 * Math.sin(t * .25);
+    if (ny < hz){
+      let v = .4 + .38 * Math.pow(ny / hz, 1.6) + .16 * (fbm(X * 1.5, Y * 4, t * .1, 2) - .5);
+      const disc = 1 - smoothstep(R - c * 1.5, R + c * .5, Math.hypot(x - cx, ny - cy));
+      if (disc > 0){
+        const s = (ny - (cy - R * .1)) / (R * 1.1);
+        const gap = s > 0 && ((s * 6 * det) % 1) < .15 + s * .5;
+        if (!gap) v = Math.max(v, disc);
+      }
+      return clamp01(v);
+    }
+    const d = ny - hz;
+    let v = .3 + .08 * (1 - d * 2.5) + .1 * (noise3(x * 3, ny * 40, t * .8) - .5);
+    const hw = R * 1.05 * (1 - .6 * d / (1 - hz)), ax = Math.abs(x - cx);
+    if (ax < hw && noise3(x * 6, ny * 70, t * 1.5) > .45) v = Math.max(v, (.45 + .5 * (1 - d * 2)) * (1 - smoothstep(hw * .55, hw, ax)));
+    return clamp01(v);
+  }},
+  static: { name:'Static', f(X, Y, nx, ny, A, t, c, det){
+    const blk = Math.max(1, Math.round(1 / det));
+    let col = Math.round((nx * A - .5 * A) / c);
+    const row = Math.round((ny - .5) / c), rb = Math.floor(row / blk), fr = Math.floor(t * 14);
+    if (h3(rb, Math.floor(t * 4), 701) < .05) col += Math.round((h3(rb, fr, 702) - .5) * 40);
+    let v = Math.pow(h3(Math.floor(col / blk), rb, 703 + fr), 1.4);
+    const roll = ((t * .12) % 1) * 1.3 - .15;
+    v += .4 * Math.exp(-Math.pow((ny - roll) * 9, 2));
+    v *= .8 + .2 * (row & 1);
+    return clamp01(v);
+  }},
+  vortex: { name:'Vortex', f(X, Y, nx, ny, A, t){
+    const dx = nx * A - .5 * A, dy = ny - .5, r = Math.hypot(dx, dy), th = Math.atan2(dy, dx);
+    const w = fbm(X * 1.5, Y * 1.5, t * .2, 3);
+    return clamp01((.5 + .5 * Math.sin(th * 3 + r * 16 - t * 1.6 + w * 3)) * (1.15 - r * 1.1));
+  }},
+};
+
+/* ---------- Palettes, scenes, defaults ---------- */
+const PALETTES = [
+  { id:'carnival', name:'Carnival', c:['#1f8fe0','#e8247f','#f6d321','#f38a1e'] },
+  { id:'nightrain', name:'Night Rain', c:['#e2253f','#f39b21','#13a18b','#dddccb'] },
+  { id:'process', name:'Process CMY', c:['#00a6e2','#e6007e','#ffe600'] },
+  { id:'riso', name:'Riso', c:['#ff48b0','#0078bf','#ffe800','#00a95c'] },
+  { id:'ember', name:'Ember', c:['#6a040f','#d62828','#f77f00','#fcbf49','#fff1c1'] },
+  { id:'cosmic', name:'Cosmic', c:['#2b0f54','#7a1fa2','#e0389c','#45c6e8','#f4f1ff'] },
+  { id:'tide', name:'Tide', c:['#03256c','#0a6fb3','#2fb5d6','#a8e6f0'] },
+  { id:'pastel', name:'Pastel', c:['#ffadad','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#bdb2ff'] },
+  { id:'rgb', name:'Light RGB', c:['#ff2a2a','#22e04a','#2a5bff'] },
+  { id:'mono', name:'Mono', c:['#efeee8'] },
+];
+const palById = id => PALETTES.find(p => p.id === id);
+
+const LOOK = {
+  field:'nebula', detail:1, seed:11,
+  shape:'circle', grid:'square', cell:9, angle:0, sizeMin:.15, sizeMax:.9, jitter:.1, dropout:0,
+  contrast:1.2, bright:0, threshold:.05, invert:false, fade:'none', fadeAmt:.4, ghost:false, ghostColor:'#1b1a35',
+  colorMode:'scatter', paletteId:'carnival', bg:'#131313', flow:.3, shimmer:.2,
+};
+const SCENES = [
+  { id:'carnival', name:'Carnival', ds:'Confetti clouds over a ragged black horizon', s:{ field:'fill', fade:'bottom', fadeAmt:.5, seed:11, cell:8, sizeMin:.18, sizeMax:.95, jitter:.18, dropout:.04, contrast:1.35, bright:.02, threshold:.07, colorMode:'field', paletteId:'carnival', bg:'#131313', flow:.3, shimmer:.25 }},
+  { id:'rain', name:'Night Rain', ds:'Streaks of dots falling at their own speeds', s:{ field:'rainfall', seed:4, cell:16, sizeMin:.12, sizeMax:.9, jitter:.05, dropout:0, contrast:1, threshold:.12, ghost:true, ghostColor:'#1b1a35', colorMode:'scatter', paletteId:'nightrain', bg:'#050507', flow:.5, shimmer:.1 }},
+  { id:'deep', name:'Deep Field', ds:'Warped gas clouds, filaments and stars', s:{ field:'nebula', seed:7, cell:7, sizeMin:0, sizeMax:1.05, jitter:.12, contrast:1.25, bright:-.02, threshold:.05, colorMode:'ramp', paletteId:'cosmic', bg:'#07060d', flow:.25, shimmer:0 }},
+  { id:'confetti', name:'Confetti', ds:'Even dots with random gaps and ghosts', s:{ field:'even', seed:4, cell:22, sizeMin:.72, sizeMax:.86, jitter:.08, dropout:.3, threshold:.05, ghost:true, ghostColor:'#1b1a35', colorMode:'scatter', paletteId:'nightrain', bg:'#050507', flow:0, shimmer:.15 }},
+  { id:'proof', name:'Press Proof', ds:'Three ink screens on paper', s:{ field:'bloom', seed:2, cell:7, sizeMin:0, sizeMax:1.15, jitter:0, contrast:1.15, threshold:.03, colorMode:'separate', paletteId:'process', bg:'#f2efe6', flow:.2, shimmer:0 }},
+  { id:'sunset', name:'Sunset Skyline', ds:'A diamond-dot city against a warm glow', s:{ field:'skyline', seed:5, shape:'diamond', cell:9, sizeMin:0, sizeMax:1.2, jitter:0, contrast:1.1, threshold:.04, colorMode:'ramp', paletteId:'ember', bg:'#110908', flow:.25, shimmer:0 }},
+  { id:'tide', name:'Tide Pool', ds:'Rolling swells on a hex grid', s:{ field:'swell', seed:8, grid:'hex', cell:11, sizeMin:.05, sizeMax:1, jitter:.05, contrast:1.1, threshold:.05, colorMode:'ramp', paletteId:'tide', bg:'#06101c', flow:.45, shimmer:0 }},
+  { id:'whirl', name:'Whirlpool', ds:'Rings spiraling into a pastel eye', s:{ field:'vortex', seed:3, shape:'ring', grid:'hex', cell:15, sizeMin:.1, sizeMax:1.05, jitter:.05, contrast:1.1, threshold:.06, colorMode:'scatter', paletteId:'pastel', bg:'#15121d', flow:.4, shimmer:.4 }},
+  { id:'signal', name:'Signal Loss', ds:'Square static breaking up', s:{ field:'static', seed:21, shape:'square', cell:6, sizeMin:.1, sizeMax:1, jitter:0, contrast:1.7, threshold:.32, fade:'edges', fadeAmt:.5, colorMode:'scatter', paletteId:'mono', bg:'#0b0b0c', flow:.6, shimmer:0 }},
+  { id:'wave', name:'Wavefront', ds:'Angled line screen in riso inks', s:{ field:'swell', seed:9, detail:.8, shape:'line', cell:10, angle:30, sizeMin:.05, sizeMax:1, jitter:0, contrast:1.2, threshold:0, colorMode:'field', paletteId:'riso', bg:'#f4efe4', flow:.35, shimmer:0 }},
+];
+const SEP_ANG = [15, 75, 0];
+
+const DEFAULTS = Object.assign({}, LOOK, SCENES[0].s, {
+  source:'pattern', sceneId:'carnival', text:'DOT\nLOOM', font:'poster', soft:.35, texture:.4, format:'fit',
+});
+DEFAULTS.palette = palById(DEFAULTS.paletteId).c.slice();
+
+let S = Object.assign({}, DEFAULTS, { palette: DEFAULTS.palette.slice() });
+const STORE = 'dotloom:v1';
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+  if (saved && typeof saved === 'object') S = mergeState(S, saved);
+} catch {}
+if (S.source === 'upload') S.source = 'pattern';
+
+function mergeState(base, inc){
+  const out = Object.assign({}, base);
+  for (const k of Object.keys(DEFAULTS)){
+    if (!(k in inc)) continue;
+    const dv = DEFAULTS[k], v = inc[k];
+    if (k === 'palette'){ if (Array.isArray(v)) { const p = v.filter(c => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 8); if (p.length) out.palette = p; } continue; }
+    if (k === 'sceneId'){ out.sceneId = typeof v === 'string' ? v : null; continue; }
+    if (typeof dv === typeof v) out[k] = v;
+  }
+  if (!FIELDS[out.field]) out.field = 'nebula';
+  return out;
+}
+
+/* ---------- Samplers for text and uploads ---------- */
+const FONT_FAM = { poster:'"Rubik Mono One","Arial Black",sans-serif', condensed:'Anton,Impact,"Arial Narrow",sans-serif', serif:'"DM Serif Display",Georgia,serif' };
+let fontsReady = 0;
+let media = null;
+const smpCache = { key:null, smp:null };
+function makeCanvas(w, h){ const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
+function toSampler(c){
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  const n = c.width * c.height, lum = new Float32Array(n);
+  for (let i = 0; i < n; i++) lum[i] = (d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114) / 255;
+  return { w:c.width, h:c.height, d, lum };
+}
+function softenCanvas(c, amount){
+  if (amount <= 0) return;
+  const f = 1 + amount * 16;
+  let cur = c, w = c.width, h = c.height;
+  const tw = Math.max(2, Math.round(c.width / f)), th = Math.max(2, Math.round(c.height / f));
+  while (w / 2 >= tw){
+    w = Math.round(w / 2); h = Math.round(h / 2);
+    const n = makeCanvas(w, h), x = n.getContext('2d');
+    x.imageSmoothingQuality = 'high'; x.drawImage(cur, 0, 0, w, h); cur = n;
+  }
+  const n = makeCanvas(tw, th), nx = n.getContext('2d'); nx.imageSmoothingQuality = 'high'; nx.drawImage(cur, 0, 0, tw, th);
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(n, 0, 0, c.width, c.height);
+}
+function dimsFor(A, L){ return A >= 1 ? [L, Math.round(L / A)] : [Math.round(L * A), L]; }
+function textSampler(st, A){
+  const key = `t|${st.text}|${st.font}|${st.soft}|${A.toFixed(3)}|${fontsReady}`;
+  if (smpCache.key === key) return smpCache.smp;
+  const [w, h] = dimsFor(A, 640);
+  const c = makeCanvas(w, h), x = c.getContext('2d', { willReadFrequently:true });
+  x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+  const lines = (st.text || ' ').split('\n').map(s => s.trim()).filter(Boolean);
+  if (!lines.length) lines.push(' ');
+  const fam = FONT_FAM[st.font] || FONT_FAM.poster;
+  let size = h * .74 / lines.length / 1.06;
+  x.font = `${size}px ${fam}`;
+  const maxW = Math.max(1, ...lines.map(l => x.measureText(l).width));
+  size *= Math.min(1, w * .86 / maxW);
+  x.font = `${size}px ${fam}`;
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+  const lh = size * 1.06, y0 = h / 2 - (lines.length - 1) * lh / 2 + size * .04;
+  lines.forEach((l, i) => x.fillText(l, w / 2, y0 + i * lh));
+  softenCanvas(c, st.soft);
+  smpCache.key = key; smpCache.smp = toSampler(c);
+  return smpCache.smp;
+}
+function mediaSampler(A, force){
+  if (!media) return null;
+  const key = `m|${media.id}|${A.toFixed(4)}`;
+  if (!force && smpCache.key === key) return smpCache.smp;
+  const [w, h] = dimsFor(A, 480);
+  const c = makeCanvas(w, h), x = c.getContext('2d', { willReadFrequently:true });
+  const sa = media.w / media.h;
+  let sw = media.w, sh = media.h, sx = 0, sy = 0;
+  if (sa > A){ sw = media.h * A; sx = (media.w - sw) / 2; } else { sh = media.w / A; sy = (media.h - sh) / 2; }
+  x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+  try { x.drawImage(media.el, sx, sy, sw, sh, 0, 0, w, h); } catch {}
+  smpCache.key = key; smpCache.smp = toSampler(c);
+  return smpCache.smp;
+}
+const smpIdx = (s, nx, ny) => Math.min(s.h - 1, Math.max(0, (ny * s.h) | 0)) * s.w + Math.min(s.w - 1, Math.max(0, (nx * s.w) | 0));
+
+/* ---------- Color helpers ---------- */
+const hexRgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const rgbHex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const lumOf = h => { const [r, g, b] = hexRgb(h); return (r * .299 + g * .587 + b * .114) / 255; };
+function rampOf(pal, n){
+  const cs = pal.map(hexRgb), out = [];
+  for (let i = 0; i < n; i++){
+    if (cs.length === 1){ out.push(pal[0]); continue; }
+    const p = i / (n - 1) * (cs.length - 1), k = Math.min(cs.length - 2, Math.floor(p)), f = p - k;
+    const a = cs[k], b = cs[k + 1];
+    out.push(rgbHex(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f));
+  }
+  return out;
+}
+
+/* ---------- Generate dots ---------- */
+function samplerFor(st, A){
+  if (st.source === 'text') return textSampler(st, A);
+  if (st.source === 'upload' && media) return mediaSampler(A, media.video);
+  return null;
+}
+function generate(st, W, H, tf, ts, smp, cellMul = 1){
+  setSeed(st.seed);
+  const A = W / H, L = Math.max(W, H), cell = Math.max(1, st.cell / 1000 * L * cellMul);
+  const pal = st.palette.length ? st.palette : ['#ffffff'];
+  const n = pal.length, cm = st.colorMode;
+  const src = (st.source === 'upload' && !smp) ? 'pattern' : st.source;
+  const sep = cm === 'separate';
+  const chans = sep ? Math.min(3, n) : 1;
+  const light = lumOf(st.bg) > .5;
+  const ramp = rampOf(pal, 32);
+  const fieldFn = FIELDS[st.field] ? FIELDS[st.field].f : FIELDS.nebula.f;
+  const det = st.detail;
+  const layers = [];
+  let count = 0;
+  const useSourceColor = cm === 'source' && src === 'upload';
+  const rampMode = cm === 'ramp' || (cm === 'source' && !useSourceColor);
+  const hex = st.grid === 'hex', rowH = hex ? cell * .8660254 : cell;
+  const R = Math.hypot(W, H) / 2 + cell;
+  const ni = Math.ceil(R / cell) + 1, nj = Math.ceil(R / rowH) + 1;
+  const cx = W / 2, cy = H / 2;
+  const fadeOn = st.fade !== 'none' && st.fadeAmt > 0;
+
+  for (let k = 0; k < chans; k++){
+    const ang = (st.angle + (sep ? SEP_ANG[k] : 0)) * Math.PI / 180;
+    const ux = Math.cos(ang), uy = Math.sin(ang), vx = -uy, vy = ux;
+    const buckets = new Map(), ghost = [];
+    const ghostR = Math.abs(st.sizeMax) * cell * .5;
+    const zk = k * 31;
+    for (let j = -nj; j <= nj; j++){
+      const off = hex && (j & 1) ? cell / 2 : 0;
+      for (let i = -ni; i <= ni; i++){
+        const gx = i * cell + off, gy = j * rowH;
+        const x = cx + ux * gx + vx * gy, y = cy + uy * gx + vy * gy;
+        if (x < -cell || x > W + cell || y < -cell || y > H + cell) continue;
+        const nx = x / W, ny = y / H, X = nx * A * det, Y = ny * det;
+        let raw, p = -1;
+        if (src === 'upload'){ p = smpIdx(smp, nx, ny); raw = sep ? smp.d[p * 4 + k] / 255 : smp.lum[p]; if (sep && light) raw = 1 - raw; }
+        else {
+          if (src === 'text'){ p = smpIdx(smp, nx, ny); const nn = fbm(X * 2.5, Y * 2.5, tf * .25, 3); raw = smp.lum[p] * (1 - st.texture + st.texture * clamp01(nn * 1.5 - .1)); }
+          else raw = fieldFn(X, Y, nx, ny, A, tf, cell / H, det);
+          if (sep) raw *= .3 + fbm(X * 1.1 + k * 17.3, Y * 1.1 + k * 5.1, tf * .25 + k, 2);
+        }
+        let v = (raw - .5) * st.contrast + .5 + st.bright;
+        if (st.invert) v = 1 - v;
+        v = clamp01(v);
+        if (fadeOn){
+          let f = st.fade === 'bottom' ? ny : st.fade === 'top' ? 1 - ny : Math.hypot((nx - .5) * 2, (ny - .5) * 2) / 1.4142;
+          f += .16 * (fbm(nx * A * 2.5, ny * 2.5, 4.4, 3) - .5);
+          v *= 1 - smoothstep(1 - st.fadeAmt, 1.001, f);
+        }
+        const dropped = st.dropout > 0 && h3(i, j, 13 + zk) < st.dropout;
+        if (v <= 0 || v < st.threshold || dropped){ if (st.ghost && !sep) ghost.push(x, y, ghostR); continue; }
+        let s = st.sizeMin + (st.sizeMax - st.sizeMin) * v;
+        if (st.jitter > 0) s *= 1 + st.jitter * (h3(i, j, 7 + zk) - .5) * 1.2;
+        const r = s * cell * .5;
+        if (r < .3){ if (st.ghost && !sep) ghost.push(x, y, ghostR); continue; }
+        let col;
+        if (sep) col = pal[k];
+        else if (useSourceColor){ const q = c => Math.round(smp.d[p * 4 + c] / 17) * 17; col = rgbHex(q(0), q(1), q(2)); }
+        else if (rampMode) col = ramp[Math.round(v * 31)];
+        else {
+          const epoch = st.shimmer > 0 ? Math.floor(ts * st.shimmer + h3(i, j, 91) * 6) : 0;
+          let hc = h3(i, j, 1000 + epoch);
+          if (cm === 'field'){
+            const cf = clamp01((fbm(X * 2.2 + 31.7, Y * 2.2 - 12.1, tf * .15 + 5, 3) - .5) * 1.4 + .5);
+            hc = clamp01(cf + (hc - .5) * .6);
+          }
+          col = pal[Math.min(n - 1, Math.floor(hc * n))];
+        }
+        let b = buckets.get(col); if (!b){ b = []; buckets.set(col, b); }
+        b.push(x, y, r);
+        count++;
+      }
+    }
+    layers.push({ blend: sep ? (light ? 'multiply' : 'screen') : 'source-over', ux, uy, buckets, ghost });
+  }
+  return { layers, cell, count, cols: Math.round(W / cell), rows: Math.round(H / rowH), shape: st.shape };
+}
+
+/* ---------- Canvas drawing ---------- */
+const HEXC = [0, 1, 2, 3, 4, 5].map(k => [Math.cos(Math.PI / 6 + k * Math.PI / 3), Math.sin(Math.PI / 6 + k * Math.PI / 3)]);
+function hexPts(x, y, r, ux, uy){
+  const R = r * 1.1547, vx = -uy, vy = ux;
+  return HEXC.map(([c, s]) => [x + (ux * c + vx * s) * R, y + (uy * c + vy * s) * R]);
+}
+function addShape(p, x, y, r, shape, ux, uy, cell){
+  if (shape === 'hexagon'){ const q = hexPts(x, y, r, ux, uy); p.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 6; i++) p.lineTo(q[i][0], q[i][1]); p.closePath(); return; }
+  if (shape === 'circle'){ p.moveTo(x + r, y); p.arc(x, y, r, 0, TAU); return; }
+  if (shape === 'ring'){ p.moveTo(x + r, y); p.arc(x, y, r, 0, TAU); const ri = r * .55; p.moveTo(x + ri, y); p.arc(x, y, ri, TAU, 0, true); return; }
+  const vx = -uy, vy = ux;
+  let a, b;
+  if (shape === 'square'){ a = r * .9; b = r * .9; }
+  else if (shape === 'diamond'){ const d = r * 1.25; p.moveTo(x + ux * d, y + uy * d); p.lineTo(x + vx * d, y + vy * d); p.lineTo(x - ux * d, y - uy * d); p.lineTo(x - vx * d, y - vy * d); p.closePath(); return; }
+  else { a = cell * .5 + .4; b = r; }
+  p.moveTo(x + ux * a + vx * b, y + uy * a + vy * b);
+  p.lineTo(x - ux * a + vx * b, y - uy * a + vy * b);
+  p.lineTo(x - ux * a - vx * b, y - uy * a - vy * b);
+  p.lineTo(x + ux * a - vx * b, y + uy * a - vy * b);
+  p.closePath();
+}
+function draw(ctx, W, H, g, st){
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = st.bg; ctx.fillRect(0, 0, W, H);
+  for (const L of g.layers){
+    ctx.globalCompositeOperation = L.blend;
+    if (L.ghost.length){
+      const p = new Path2D(), a = L.ghost;
+      for (let i = 0; i < a.length; i += 3) addShape(p, a[i], a[i + 1], a[i + 2], g.shape, L.ux, L.uy, g.cell);
+      ctx.fillStyle = st.ghostColor; ctx.fill(p);
+    }
+    for (const [col, a] of L.buckets){
+      const p = new Path2D();
+      for (let i = 0; i < a.length; i += 3) addShape(p, a[i], a[i + 1], a[i + 2], g.shape, L.ux, L.uy, g.cell);
+      ctx.fillStyle = col; ctx.fill(p);
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- SVG ---------- */
+function svgShape(x, y, r, shape, ux, uy, cell){
+  const f = v => Math.round(v * 10) / 10;
+  if (shape === 'circle' || shape === 'ring'){
+    let s = `M${f(x - r)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
+    if (shape === 'ring'){ const ri = r * .55; s += `M${f(x - ri)} ${f(y)}a${f(ri)} ${f(ri)} 0 1 1 ${f(2 * ri)} 0a${f(ri)} ${f(ri)} 0 1 1 ${f(-2 * ri)} 0Z`; }
+    return s;
+  }
+  const vx = -uy, vy = ux;
+  let pts = [];
+  if (shape === 'hexagon') pts = hexPts(x, y, r, ux, uy);
+  else if (shape === 'diamond'){ const d = r * 1.25; pts.push([x + ux * d, y + uy * d], [x + vx * d, y + vy * d], [x - ux * d, y - uy * d], [x - vx * d, y - vy * d]); }
+  else {
+    const a = shape === 'square' ? r * .9 : cell * .5 + .4, b = shape === 'square' ? r * .9 : r;
+    pts.push([x + ux * a + vx * b, y + uy * a + vy * b], [x - ux * a + vx * b, y - uy * a + vy * b], [x - ux * a - vx * b, y - uy * a - vy * b], [x + ux * a - vx * b, y + uy * a - vy * b]);
+  }
+  return 'M' + pts.map(q => `${f(q[0])} ${f(q[1])}`).join('L') + 'Z';
+}
+function buildSvg(st, W, H, g){
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`, `<rect width="${W}" height="${H}" fill="${st.bg}"/>`];
+  for (const L of g.layers){
+    out.push(L.blend === 'source-over' ? '<g>' : `<g style="mix-blend-mode:${L.blend}">`);
+    const path = (a, col) => { let d = ''; for (let i = 0; i < a.length; i += 3) d += svgShape(a[i], a[i + 1], a[i + 2], g.shape, L.ux, L.uy, g.cell); out.push(`<path fill="${col}" d="${d}"/>`); };
+    if (L.ghost.length) path(L.ghost, st.ghostColor);
+    for (const [col, a] of L.buckets) path(a, col);
+    out.push('</g>');
+  }
+  out.push('</svg>');
+  return out.join('\n');
+}
+
+/* ---------- Stage ---------- */
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const stage = $('#stage');
+let cssW = 0, cssH = 0, dirty = true;
+function currentAspect(){
+  const r = stage.getBoundingClientRect();
+  const stageA = Math.max(.2, (r.width - 32) / Math.max(1, r.height - 32));
+  if (S.format === 'fit') return stageA;
+  if (S.format === 'source') return media ? media.w / media.h : stageA;
+  return +S.format || stageA;
+}
+function layout(){
+  const r = stage.getBoundingClientRect();
+  const aw = Math.max(40, r.width - 32), ah = Math.max(40, r.height - 32);
+  const A = currentAspect();
+  let w = aw, h = aw / A; if (h > ah){ h = ah; w = ah * A; }
+  cssW = Math.round(w); cssH = Math.round(h);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
+  cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+  dirty = true;
+}
+new ResizeObserver(layout).observe(stage);
+
+let tf = 0, ts = 0, last = performance.now();
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let playing = !reduceMotion, recording = false;
+let lastG = null, fpsT = 0, fpsN = 0;
+function frame(now){
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const vid = S.source === 'upload' && media && media.video;
+  if (playing && (S.flow > 0 || S.shimmer > 0 || vid || recording)){ tf += dt * S.flow; ts += dt; dirty = true; }
+  if (dirty && cv.width > 0){
+    dirty = false;
+    const smp = samplerFor(S, cv.width / cv.height);
+    lastG = generate(S, cv.width, cv.height, tf, ts, smp);
+    draw(ctx, cv.width, cv.height, lastG, S);
+    fpsN++;
+  }
+  if (now - fpsT > 500){
+    $('#fps').textContent = playing && fpsN ? `${Math.round(fpsN * 1000 / (now - fpsT))} fps` : '';
+    if (lastG) $('#gridInfo').textContent = `${lastG.cols} × ${lastG.rows} cells · ${lastG.count.toLocaleString()} dots`;
+    fpsT = now; fpsN = 0;
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- UI: controls ---------- */
+const SLIDERS = {
+  patternSliders: [['detail','Detail',.3,4,.05,v => v.toFixed(2) + '×']],
+  textSliders: [['soft','Softness',0,1,.01,v => Math.round(v * 100) + '%'], ['texture','Texture',0,1,.01,v => Math.round(v * 100) + '%']],
+  screenSliders: [
+    ['cell','Cell size',4,60,1,v => v.toFixed(0)],
+    ['angle','Screen angle',0,90,1,v => v + '°'],
+    ['sizeMin','Smallest dot',0,1.4,.01,v => Math.round(v * 100) + '%'],
+    ['sizeMax','Largest dot',0,1.4,.01,v => Math.round(v * 100) + '%'],
+    ['jitter','Size jitter',0,1,.01,v => Math.round(v * 100) + '%'],
+    ['dropout','Dropout',0,.9,.01,v => Math.round(v * 100) + '%'],
+  ],
+  toneSliders: [
+    ['contrast','Contrast',.2,3,.05,v => v.toFixed(2)],
+    ['bright','Brightness',-.6,.6,.01,v => (v > 0 ? '+' : '') + v.toFixed(2)],
+    ['threshold','Cutoff',0,.95,.01,v => Math.round(v * 100) + '%'],
+  ],
+  fadeSlider: [['fadeAmt','Fade reach',0,1,.01,v => Math.round(v * 100) + '%']],
+  motionSliders: [['flow','Flow speed',0,2,.01,v => v.toFixed(2)], ['shimmer','Color shimmer',0,3,.01,v => v.toFixed(2)]],
+};
+const sliderEls = {};
+function setP(inp){ inp.style.setProperty('--p', ((inp.value - inp.min) / (inp.max - inp.min) * 100) + '%'); }
+for (const [box, list] of Object.entries(SLIDERS)){
+  const host = $('#' + box);
+  for (const [key, label, min, max, step, fmt] of list){
+    const row = document.createElement('div'); row.className = 'row';
+    const id = 's-' + key;
+    row.innerHTML = `<label for="${id}">${label}</label><output id="${id}-o"></output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}">`;
+    host.append(row);
+    const inp = row.querySelector('input'), out = row.querySelector('output');
+    inp.addEventListener('input', () => { S[key] = +inp.value; out.textContent = fmt(S[key]); setP(inp); changed(true); });
+    sliderEls[key] = { inp, out, fmt };
+  }
+}
+const SHAPES = [
+  ['circle','Circle','<circle cx="6" cy="6" r="5" fill="currentColor"/>'],
+  ['square','Square','<rect x="1.5" y="1.5" width="9" height="9" fill="currentColor"/>'],
+  ['diamond','Diamond','<path d="M6 0.5L11.5 6L6 11.5L0.5 6Z" fill="currentColor"/>'],
+  ['hexagon','Hexagon','<path d="M6 0.5L10.8 3.25L10.8 8.75L6 11.5L1.2 8.75L1.2 3.25Z" fill="currentColor"/>'],
+  ['ring','Ring','<circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/>'],
+  ['line','Line','<rect x="0.5" y="4" width="11" height="4" fill="currentColor"/>'],
+];
+for (const [v, label, svg] of SHAPES){
+  const b = document.createElement('button'); b.className = 'chip'; b.dataset.v = v;
+  b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true">${svg}</svg>${label}`;
+  b.onclick = () => { S.shape = v; changed(true); syncPressed(); };
+  $('#shapes').append(b);
+}
+for (const [id, f] of Object.entries(FIELDS)){ const o = document.createElement('option'); o.value = id; o.textContent = f.name; $('#field').append(o); }
+$('#field').onchange = e => {
+  S.field = e.target.value;
+  if (FIELDS[S.field].full){
+    const cleared = [];
+    if (S.fade !== 'none'){ S.fade = 'none'; cleared.push('fade'); }
+    if (S.dropout > 0){ S.dropout = 0; cleared.push('dropout'); }
+    if (S.threshold > .05){ S.threshold = .05; cleared.push('cutoff'); }
+    if (S.invert){ S.invert = false; cleared.push('invert'); }
+    if (cleared.length){ syncAll(); toast(`Cleared ${cleared.join(', ')} so dots cover the whole canvas`); }
+  }
+  changed(true);
+};
+$('#seed').onchange = e => { S.seed = Math.max(0, Math.min(99999, Math.round(+e.target.value || 0))); e.target.value = S.seed; changed(true); };
+function reroll(){ S.seed = Math.floor(Math.random() * 99999); $('#seed').value = S.seed; changed(true); }
+$('#reroll').onclick = reroll; $('#barReroll').onclick = reroll;
+$$('#gridSeg button').forEach(b => b.onclick = () => { S.grid = b.dataset.v; changed(true); syncPressed(); });
+$$('#modeSeg button').forEach(b => b.onclick = () => { S.colorMode = b.dataset.v; changed(true); syncPressed(); });
+$('#invert').onchange = e => { S.invert = e.target.checked; changed(true); };
+$('#ghost').onchange = e => { S.ghost = e.target.checked; changed(true); };
+$('#ghostColor').oninput = e => { S.ghost = true; $('#ghost').checked = true; S.ghostColor = e.target.value; changed(true); };
+$('#fade').onchange = e => { S.fade = e.target.value; $('#fadeSlider').hidden = S.fade === 'none'; changed(true); };
+$('#bgColor').oninput = e => { S.bg = e.target.value; changed(true); };
+$('#format').onchange = e => { S.format = e.target.value; if (S.format === 'source' && !media) toast('Upload an image or video to match its shape.'); layout(); changed(false); };
+$('#text').oninput = e => { S.text = e.target.value; changed(false); updateSrcName(); };
+$('#font').onchange = e => { S.font = e.target.value; changed(false); };
+
+const MODE_HINTS = {
+  scatter:'Each dot picks a random palette color.',
+  field:'Colors gather in drifting patches, with a little mixing at the borders.',
+  ramp:'Tone runs through the palette in order: first color in faint areas, last in dense ones.',
+  source:'Dots take the color of the upload beneath them. Patterns and text use Ramp instead.',
+  separate:'The first three colors print as separate screens at 15°, 75° and 0°, like process inks. Light backgrounds multiply, dark ones add light.',
+};
+
+/* Palettes */
+for (const p of PALETTES){
+  const b = document.createElement('button'); b.className = 'pal'; b.dataset.id = p.id;
+  b.innerHTML = `<span class="sw">${p.c.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${p.name}</span>`;
+  b.onclick = () => { S.paletteId = p.id; S.palette = p.c.slice(); changed(true); syncPressed(); buildSwatches(); };
+  $('#pals').append(b);
+}
+function buildSwatches(){
+  const box = $('#swedit'); box.innerHTML = '';
+  S.palette.forEach((c, i) => {
+    const w = document.createElement('span'); w.className = 'swi';
+    w.innerHTML = `<input type="color" id="pc${i}" value="${c}" aria-label="Palette color ${i + 1}">` + (S.palette.length > 1 ? `<button aria-label="Remove color ${i + 1}">×</button>` : '');
+    w.querySelector('input').oninput = e => { S.palette[i] = e.target.value; S.paletteId = 'custom'; changed(true); syncPressed(); };
+    const rm = w.querySelector('button');
+    if (rm) rm.onclick = () => { S.palette.splice(i, 1); S.paletteId = 'custom'; changed(true); syncPressed(); buildSwatches(); };
+    box.append(w);
+  });
+  if (S.palette.length < 8){
+    const add = document.createElement('button'); add.className = 'btn'; add.textContent = 'Add color';
+    add.onclick = () => { const l = S.palette[S.palette.length - 1] || '#ffffff'; const [r, g, b] = hexRgb(l); S.palette.push(rgbHex(255 - r * .6, 255 - g * .6, 255 - b * .6)); S.paletteId = 'custom'; changed(true); syncPressed(); buildSwatches(); };
+    box.append(add);
+  }
+}
+
+/* Scenes with live thumbnails */
+const sceneState = sc => Object.assign({}, S, LOOK, sc.s, { source:'pattern', sceneId:sc.id, palette: palById(sc.s.paletteId || LOOK.paletteId).c.slice() });
+for (const sc of SCENES){
+  const b = document.createElement('button'); b.className = 'scene'; b.dataset.id = sc.id;
+  const c = document.createElement('canvas'); c.width = 336; c.height = 192;
+  b.append(c);
+  b.insertAdjacentHTML('beforeend', `<span class="nm">${sc.name}</span><span class="ds">${sc.ds}</span>`);
+  const st = sceneState(sc);
+  const g = generate(st, c.width, c.height, 2, 2, null, 2.4);
+  draw(c.getContext('2d'), c.width, c.height, g, st);
+  b.onclick = () => {
+    const keep = { text:S.text, font:S.font, soft:S.soft, texture:S.texture, format:S.format };
+    S = Object.assign(sceneState(sc), keep);
+    setTab('pattern'); syncAll(); changed(false);
+  };
+  $('#scenes').append(b);
+}
+
+/* Source tabs */
+let tab = S.source;
+function setTab(t){
+  tab = t;
+  $$('#srcTabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  for (const k of ['pattern','text','upload']) $('#pane-' + k).hidden = k !== t;
+  if (t === 'pattern') S.source = 'pattern';
+  else if (t === 'text') S.source = 'text';
+  else if (t === 'upload' && media) S.source = 'upload';
+  updateSrcName(); dirty = true;
+}
+$$('#srcTabs button').forEach(b => b.onclick = () => { setTab(b.dataset.tab); save(); });
+
+function updateSrcName(){
+  let n;
+  if (S.source === 'text') n = `Text: ${(S.text.split('\n').find(Boolean) || '').trim() || 'empty'}`;
+  else if (S.source === 'upload' && media) n = media.name;
+  else { const sc = SCENES.find(s => s.id === S.sceneId); n = sc ? sc.name : `${FIELDS[S.field].name} field`; }
+  $('#srcName').textContent = n;
+}
+function syncPressed(){
+  $$('#shapes .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.shape)));
+  $$('#gridSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.grid)));
+  $$('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.colorMode)));
+  $$('#pals .pal').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === S.paletteId)));
+  $$('#scenes .scene').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === S.sceneId)));
+  $('#modeHint').textContent = MODE_HINTS[S.colorMode];
+}
+function syncAll(){
+  for (const [k, e] of Object.entries(sliderEls)){ e.inp.value = S[k]; e.out.textContent = e.fmt(S[k]); setP(e.inp); }
+  $('#field').value = S.field; $('#seed').value = S.seed;
+  $('#invert').checked = S.invert; $('#ghost').checked = S.ghost; $('#ghostColor').value = S.ghostColor;
+  $('#fade').value = S.fade; $('#fadeSlider').hidden = S.fade === 'none';
+  $('#bgColor').value = S.bg; $('#format').value = S.format;
+  $('#text').value = S.text; $('#font').value = S.font;
+  buildSwatches(); syncPressed(); updateSrcName();
+}
+let saveT = 0;
+function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} }, 400); }
+function changed(lookEdit){
+  if (lookEdit && S.sceneId){ S.sceneId = null; syncPressed(); updateSrcName(); }
+  dirty = true; save();
+}
+
+/* Uploads */
+let mediaId = 0;
+function loadFile(file){
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const done = (el, w, h, video) => {
+    media = { el, w, h, video, name:file.name || 'Pasted image', id: ++mediaId };
+    const th = $('#dzThumb'); th.innerHTML = '';
+    const t = video ? Object.assign(document.createElement('video'), { src:url, muted:true, loop:true, autoplay:true, playsInline:true }) : Object.assign(document.createElement('img'), { src:url, alt:'' });
+    th.append(t);
+    $('#dzName').textContent = media.name; $('#dzInfo').textContent = `${w} × ${h}${video ? ' · video' : ''}`;
+    $('#dzEmpty').hidden = true; $('#dzFile').hidden = false;
+    S.source = 'upload'; setTab('upload');
+    if (S.format === 'source') layout();
+    smpCache.key = null; dirty = true;
+    toast(`Loaded ${media.name}`);
+  };
+  if (file.type.startsWith('video/')){
+    const v = document.createElement('video');
+    v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+    v.onloadeddata = () => { v.play().catch(() => {}); done(v, v.videoWidth, v.videoHeight, true); };
+    v.onerror = () => toast("This browser can't play that video. Try MP4 or WebM.");
+    v.src = url;
+  } else {
+    const im = new Image();
+    im.onload = () => done(im, im.naturalWidth, im.naturalHeight, false);
+    im.onerror = () => toast("That file isn't an image this browser can read. Try PNG, JPG or WebP.");
+    im.src = url;
+  }
+}
+$('#fileIn').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+const dz = $('#dropzone');
+dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('#fileIn').click(); } });
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); loadFile(e.dataTransfer.files[0]); });
+let dragN = 0;
+stage.addEventListener('dragenter', e => { e.preventDefault(); dragN++; $('#drop').hidden = false; });
+stage.addEventListener('dragover', e => e.preventDefault());
+stage.addEventListener('dragleave', () => { if (--dragN <= 0){ dragN = 0; $('#drop').hidden = true; } });
+stage.addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('#drop').hidden = true; loadFile(e.dataTransfer.files[0]); });
+document.addEventListener('paste', e => {
+  if (e.target.closest('input,textarea,[contenteditable]')) return;
+  const item = [...(e.clipboardData?.items || [])].find(i => i.kind === 'file' && /^(image|video)\//.test(i.type));
+  if (item){ e.preventDefault(); loadFile(item.getAsFile()); }
+});
+
+/* Playback */
+function setPlaying(p){ playing = p; $('#pauseBtn').textContent = p ? 'Pause' : 'Play'; if (media && media.video){ p ? media.el.play().catch(() => {}) : media.el.pause(); } dirty = true; }
+$('#pauseBtn').onclick = () => setPlaying(!playing);
+
+/* Keyboard shortcuts (ignored while typing in a field) */
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (e.code === 'Space'){ if (e.target.closest('button')) return; e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 'r' || e.key === 'R'){ e.preventDefault(); reroll(); }
+  else if (e.key === 's' || e.key === 'S'){ e.preventDefault(); $('#expPng').click(); }
+  else if (e.key === 'v' || e.key === 'V'){ e.preventDefault(); $('#expSvg').click(); }
+  else if (e.key === 'o' || e.key === 'O'){ e.preventDefault(); $('#fileIn').click(); }
+});
+
+/* ---------- Toast and saving ---------- */
+let toastT = 0;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
+function saveFile(filename, data, type){
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href:url, download:filename });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast(`Saved ${filename}`);
+}
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); toast('Copied'); }
+  catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {}
+    ta.remove(); toast(ok ? 'Copied' : 'Copy failed. Select the text and copy it by hand.');
+  }
+}
+const stamp = () => `dot-loom-${S.source === 'pattern' ? (S.sceneId || S.field) : S.source}`;
+function exportDims(L){ return dimsFor(currentAspect(), L); }
+
+$('#expPng').onclick = async () => {
+  const [W, H] = exportDims(+$('#pngSize').value);
+  const c = makeCanvas(W, H);
+  const g = generate(S, W, H, tf, ts, samplerFor(S, W / H));
+  draw(c.getContext('2d'), W, H, g, S);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  if (blob) saveFile(`${stamp()}-${W}x${H}.png`, blob); else toast('PNG export failed. Try a smaller size.');
+};
+$('#expSvg').onclick = () => {
+  const [W, H] = exportDims(1600);
+  const g = generate(S, W, H, tf, ts, samplerFor(S, W / H));
+  const svg = buildSvg(S, W, H, g);
+  saveFile(`${stamp()}-${W}x${H}.svg`, svg, 'image/svg+xml');
+};
+$('#expVid').onclick = async () => {
+  if (recording) return;
+  if (!cv.captureStream || !window.MediaRecorder){ toast("This browser can't record video from the canvas."); return; }
+  const types = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'];
+  const type = types.find(t => MediaRecorder.isTypeSupported(t));
+  if (!type){ toast("This browser can't record WebM or MP4."); return; }
+  const secs = +$('#clipSec').value, btn = $('#expVid');
+  const rec = new MediaRecorder(cv.captureStream(60), { mimeType:type, videoBitsPerSecond:12e6 });
+  const chunks = [];
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    recording = false; clearInterval(tick); btn.disabled = false; btn.textContent = 'Record video';
+    const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    saveFile(`${stamp()}-${secs}s.${ext}`, new Blob(chunks, { type:type.split(';')[0] }));
+  };
+  recording = true; if (!playing) setPlaying(true);
+  rec.start(250);
+  let left = secs; btn.disabled = true; btn.textContent = `Recording ${left} s`;
+  const tick = setInterval(() => { left--; btn.textContent = `Recording ${Math.max(0, left)} s`; }, 1000);
+  setTimeout(() => rec.state !== 'inactive' && rec.stop(), secs * 1000);
+};
+$('#copyCfg').onclick = () => copy(JSON.stringify(Object.assign({}, S, { source: S.source === 'upload' ? 'pattern' : S.source }), null, 1));
+$('#applyCfg').onclick = () => {
+  try {
+    const inc = JSON.parse($('#cfgIn').value);
+    if (!inc || typeof inc !== 'object') throw 0;
+    S = mergeState(S, inc);
+    if (S.source === 'upload' && !media) S.source = 'pattern';
+    setTab(S.source); syncAll(); layout(); changed(false); toast('Config loaded');
+  } catch { toast("That isn't a Dot Loom config. Paste the JSON from Copy config."); }
+};
+
+/* ---------- Boot ---------- */
+setTab(S.source === 'upload' ? 'pattern' : S.source);
+syncAll();
+setPlaying(playing);
+layout();
+requestAnimationFrame(t => { last = t; fpsT = t; requestAnimationFrame(frame); });
+if (document.fonts && document.fonts.load){
+  Promise.all(['Rubik Mono One','Anton','DM Serif Display'].map(f => document.fonts.load(`64px "${f}"`).catch(() => {})))
+    .then(() => { fontsReady++; dirty = true; });
+}
+})();
+</script>
+
+</body>
+</html>
